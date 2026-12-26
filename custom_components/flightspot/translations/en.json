@@ -1,0 +1,227 @@
+{
+  "title": "FlightSpot",
+  "config": {
+    "step": {
+      "user": {
+        "title": "FlightSpot",
+        "description": "Choose where the aircraft positions come from. All are networks of volunteer receivers with their own terms. adsb.fi is free for personal, non-commercial use. You can change this later.",
+        "data": {
+          "source": "Source"
+        }
+      },
+      "adsb_lol": {
+        "title": "adsb.lol",
+        "description": "Without a key adsb.lol allows 500 requests a day, about one every three minutes. A key gives more: {site}",
+        "data": {
+          "api_key": "API key (optional)"
+        }
+      },
+      "opensky": {
+        "title": "OpenSky Network",
+        "description": "Without an account OpenSky allows about one update every four minutes. With a free account, create an API client on your account page at {account}.\n\n**Read the terms first:** the API is offered for non-profit research and education, and other use needs a written agreement with OpenSky: {terms}",
+        "data": {
+          "client_id": "Client ID (optional)",
+          "client_secret": "Client secret (optional)"
+        }
+      },
+      "first_area": {
+        "title": "Area",
+        "description": "Drag the marker to the middle of the area and set the radius. 10 km is the standard.",
+        "data": {
+          "name": "Name",
+          "location": "Area",
+          "interval": "Update interval",
+          "include_ground": "Include aircraft on the ground"
+        },
+        "data_description": {
+          "interval": "At least 10 seconds. A source with a daily limit can make it longer."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The source rejected the key.",
+      "rate_limited": "The request limit is reached. Try again later or choose another source.",
+      "cannot_connect": "Could not reach the source. Try again in a moment.",
+      "both_or_none": "Fill in both the client ID and the secret, or neither.",
+      "radius": "The radius must be between 1 and 250 km."
+    },
+    "abort": {
+      "reauth_successful": "Saved.",
+      "reconfigure_successful": "Saved.",
+      "single_instance_allowed": "FlightSpot is already set up. Add areas and flights on its page."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "FlightSpot settings",
+        "description": "Applies to every area and flight that doesn't have its own choice. The Follow switch on each of them turns it off completely.",
+        "data": {
+          "follow_mode": "When to follow",
+          "show_routes": "Show from and to"
+        },
+        "data_description": {
+          "show_routes": "Looks up the callsign in adsb.lol's open route database. It lists usual routes, so it can be wrong."
+        }
+      },
+      "times": {
+        "title": "Days and times",
+        "description": "Follow only on these days, between these times. An end before the start runs past midnight. The same start and end means all day.",
+        "data": {
+          "days": "Days",
+          "start": "From",
+          "end": "To"
+        }
+      }
+    },
+    "error": {
+      "no_days": "Choose at least one day."
+    }
+  },
+  "config_subentries": {
+    "area": {
+      "entry_type": "Area",
+      "initiate_flow": {
+        "user": "Add area",
+        "reconfigure": "Change area"
+      },
+      "step": {
+        "user": {
+          "title": "Area",
+          "description": "Drag the marker to the middle of the area and set the radius. 10 km is the standard.",
+          "data": {
+            "name": "Name",
+            "location": "Area",
+            "interval": "Update interval",
+            "include_ground": "Include aircraft on the ground",
+            "follow_mode": "When to follow"
+          },
+          "data_description": {
+            "interval": "At least 10 seconds. A source with a daily limit can make it longer."
+          }
+        },
+        "times": {
+          "title": "Days and times",
+          "description": "Follow only on these days, between these times. An end before the start runs past midnight. The same start and end means all day.",
+          "data": {
+            "days": "Days",
+            "start": "From",
+            "end": "To"
+          }
+        }
+      },
+      "error": {
+        "radius": "The radius must be between 1 and 250 km.",
+        "no_days": "Choose at least one day."
+      }
+    },
+    "flight": {
+      "entry_type": "Flight",
+      "initiate_flow": {
+        "user": "Add flight",
+        "reconfigure": "Change flight"
+      },
+      "step": {
+        "user": {
+          "title": "Flight",
+          "description": "Follow one flight wherever it is.",
+          "data": {
+            "find_by": "Find by",
+            "query": "Flight",
+            "name": "Name (optional)",
+            "interval": "Update interval",
+            "follow_mode": "When to follow"
+          },
+          "data_description": {
+            "query": "For example SK1415, SAS1415, SE-ROR or 4ab5d0. Some airlines use a callsign that differs from the flight number (SAS42E). Then enter the callsign.",
+            "interval": "At least 10 seconds. A source with a daily limit can make it longer."
+          }
+        },
+        "times": {
+          "title": "Days and times",
+          "description": "Follow only on these days, between these times. An end before the start runs past midnight. The same start and end means all day.",
+          "data": {
+            "days": "Days",
+            "start": "From",
+            "end": "To"
+          }
+        }
+      },
+      "error": {
+        "no_days": "Choose at least one day.",
+        "invalid_flight": "That doesn't look like a flight or registration.",
+        "invalid_icao24": "The address is six characters, 0-9 and a-f.",
+        "registration_not_supported": "OpenSky can't search by registration. Use the callsign or the ICAO address."
+      }
+    }
+  },
+  "selector": {
+    "source": {
+      "options": {
+        "adsb_fi": "adsb.fi (recommended, no account)",
+        "airplanes_live": "Airplanes.live (no account)",
+        "adsb_lol": "adsb.lol (few requests a day without a key)",
+        "opensky": "OpenSky Network (restricted terms)"
+      }
+    },
+    "follow_mode": {
+      "options": {
+        "default": "As in the settings",
+        "always": "Always",
+        "times": "At set times",
+        "map_open": "Only while the map is open"
+      }
+    },
+    "find_by": {
+      "options": {
+        "callsign": "Flight number or callsign",
+        "registration": "Registration",
+        "icao24": "ICAO 24-bit address"
+      }
+    },
+    "days": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "flights_in_area": {
+        "name": "Flights in area"
+      },
+      "closest_flight": {
+        "name": "Closest flight"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "airborne": "In the air",
+          "on_ground": "On the ground",
+          "not_visible": "Not visible",
+          "paused": "Paused"
+        }
+      },
+      "altitude": {
+        "name": "Altitude"
+      },
+      "speed": {
+        "name": "Speed"
+      },
+      "distance": {
+        "name": "Distance from home"
+      }
+    },
+    "switch": {
+      "follow": {
+        "name": "Follow"
+      }
+    }
+  }
+}

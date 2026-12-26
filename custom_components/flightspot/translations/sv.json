@@ -1,0 +1,227 @@
+{
+  "title": "FlightSpot",
+  "config": {
+    "step": {
+      "user": {
+        "title": "FlightSpot",
+        "description": "Välj varifrån flygplanens positioner hämtas. Alla är nätverk av frivilligas mottagare med egna villkor. adsb.fi är gratis för privat, icke-kommersiellt bruk. Du kan byta senare.",
+        "data": {
+          "source": "Källa"
+        }
+      },
+      "adsb_lol": {
+        "title": "adsb.lol",
+        "description": "Utan nyckel tillåter adsb.lol 500 anrop per dygn, ungefär ett var tredje minut. Med nyckel får du fler: {site}",
+        "data": {
+          "api_key": "API-nyckel (valfri)"
+        }
+      },
+      "opensky": {
+        "title": "OpenSky Network",
+        "description": "Utan konto tillåter OpenSky ungefär en uppdatering var fjärde minut. Med ett gratiskonto skapar du en API-klient på din kontosida på {account}.\n\n**Läs villkoren först:** API:et erbjuds för icke-kommersiell forskning och utbildning, och annan användning kräver ett skriftligt avtal med OpenSky: {terms}",
+        "data": {
+          "client_id": "Klient-ID (valfritt)",
+          "client_secret": "Klienthemlighet (valfri)"
+        }
+      },
+      "first_area": {
+        "title": "Område",
+        "description": "Dra markören till mitten av området och ställ in radien. 10 km är standard.",
+        "data": {
+          "name": "Namn",
+          "location": "Område",
+          "interval": "Uppdateringsintervall",
+          "include_ground": "Ta med flygplan på marken"
+        },
+        "data_description": {
+          "interval": "Minst 10 sekunder. En källa med dygnsgräns kan göra det längre."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Källan godkände inte nyckeln.",
+      "rate_limited": "Gränsen för antal anrop är nådd. Försök senare eller välj en annan källa.",
+      "cannot_connect": "Kunde inte nå källan. Försök igen om en stund.",
+      "both_or_none": "Fyll i både klient-ID och hemlighet, eller inget av dem.",
+      "radius": "Radien måste vara mellan 1 och 250 km."
+    },
+    "abort": {
+      "reauth_successful": "Sparat.",
+      "reconfigure_successful": "Sparat.",
+      "single_instance_allowed": "FlightSpot är redan inlagt. Lägg till områden och flyg på dess sida."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Inställningar för FlightSpot",
+        "description": "Gäller alla områden och flyg som inte har ett eget val. Reglaget Följ på var och en stänger av helt.",
+        "data": {
+          "follow_mode": "När ska det följas",
+          "show_routes": "Visa från och till"
+        },
+        "data_description": {
+          "show_routes": "Slår upp anropssignalen i adsb.lol:s öppna ruttdatabas. Den listar vanliga rutter och kan därför ha fel."
+        }
+      },
+      "times": {
+        "title": "Dagar och tider",
+        "description": "Följ bara de här dagarna, mellan de här tiderna. En sluttid före starttiden går över midnatt. Samma start och slut betyder hela dygnet.",
+        "data": {
+          "days": "Dagar",
+          "start": "Från",
+          "end": "Till"
+        }
+      }
+    },
+    "error": {
+      "no_days": "Välj minst en dag."
+    }
+  },
+  "config_subentries": {
+    "area": {
+      "entry_type": "Område",
+      "initiate_flow": {
+        "user": "Lägg till område",
+        "reconfigure": "Ändra område"
+      },
+      "step": {
+        "user": {
+          "title": "Område",
+          "description": "Dra markören till mitten av området och ställ in radien. 10 km är standard.",
+          "data": {
+            "name": "Namn",
+            "location": "Område",
+            "interval": "Uppdateringsintervall",
+            "include_ground": "Ta med flygplan på marken",
+            "follow_mode": "När ska det följas"
+          },
+          "data_description": {
+            "interval": "Minst 10 sekunder. En källa med dygnsgräns kan göra det längre."
+          }
+        },
+        "times": {
+          "title": "Dagar och tider",
+          "description": "Följ bara de här dagarna, mellan de här tiderna. En sluttid före starttiden går över midnatt. Samma start och slut betyder hela dygnet.",
+          "data": {
+            "days": "Dagar",
+            "start": "Från",
+            "end": "Till"
+          }
+        }
+      },
+      "error": {
+        "radius": "Radien måste vara mellan 1 och 250 km.",
+        "no_days": "Välj minst en dag."
+      }
+    },
+    "flight": {
+      "entry_type": "Flyg",
+      "initiate_flow": {
+        "user": "Lägg till flyg",
+        "reconfigure": "Ändra flyg"
+      },
+      "step": {
+        "user": {
+          "title": "Flyg",
+          "description": "Följ ett flyg var det än är.",
+          "data": {
+            "find_by": "Sök på",
+            "query": "Flyg",
+            "name": "Namn (valfritt)",
+            "interval": "Uppdateringsintervall",
+            "follow_mode": "När ska det följas"
+          },
+          "data_description": {
+            "query": "Till exempel SK1415, SAS1415, SE-ROR eller 4ab5d0. Vissa flygbolag har en anropssignal som skiljer sig från flightnumret (SAS42E). Ange då anropssignalen.",
+            "interval": "Minst 10 sekunder. En källa med dygnsgräns kan göra det längre."
+          }
+        },
+        "times": {
+          "title": "Dagar och tider",
+          "description": "Följ bara de här dagarna, mellan de här tiderna. En sluttid före starttiden går över midnatt. Samma start och slut betyder hela dygnet.",
+          "data": {
+            "days": "Dagar",
+            "start": "Från",
+            "end": "Till"
+          }
+        }
+      },
+      "error": {
+        "no_days": "Välj minst en dag.",
+        "invalid_flight": "Det ser inte ut som ett flyg eller en registrering.",
+        "invalid_icao24": "Adressen är sex tecken, 0-9 och a-f.",
+        "registration_not_supported": "OpenSky kan inte söka på registrering. Använd anropssignalen eller ICAO-adressen."
+      }
+    }
+  },
+  "selector": {
+    "source": {
+      "options": {
+        "adsb_fi": "adsb.fi (rekommenderas, inget konto)",
+        "airplanes_live": "Airplanes.live (inget konto)",
+        "adsb_lol": "adsb.lol (få anrop per dygn utan nyckel)",
+        "opensky": "OpenSky Network (begränsande villkor)"
+      }
+    },
+    "follow_mode": {
+      "options": {
+        "default": "Som i inställningarna",
+        "always": "Alltid",
+        "times": "På bestämda tider",
+        "map_open": "Bara när kartan är öppen"
+      }
+    },
+    "find_by": {
+      "options": {
+        "callsign": "Flightnummer eller anropssignal",
+        "registration": "Registrering",
+        "icao24": "ICAO 24-bitarsadress"
+      }
+    },
+    "days": {
+      "options": {
+        "mon": "Måndag",
+        "tue": "Tisdag",
+        "wed": "Onsdag",
+        "thu": "Torsdag",
+        "fri": "Fredag",
+        "sat": "Lördag",
+        "sun": "Söndag"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "flights_in_area": {
+        "name": "Flyg i området"
+      },
+      "closest_flight": {
+        "name": "Närmaste flyg"
+      },
+      "status": {
+        "name": "Status",
+        "state": {
+          "airborne": "I luften",
+          "on_ground": "På marken",
+          "not_visible": "Syns inte",
+          "paused": "Pausad"
+        }
+      },
+      "altitude": {
+        "name": "Höjd"
+      },
+      "speed": {
+        "name": "Fart"
+      },
+      "distance": {
+        "name": "Avstånd från hemmet"
+      }
+    },
+    "switch": {
+      "follow": {
+        "name": "Följ"
+      }
+    }
+  }
+}

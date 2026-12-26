@@ -1,0 +1,17 @@
+{
+  "entity": {
+    "device_tracker": { "position": { "default": "mdi:airplane-marker" } },
+    "sensor": {
+      "flights_in_area": { "default": "mdi:airplane-marker" },
+      "closest_flight": { "default": "mdi:airplane-marker" },
+      "status": {
+        "default": "mdi:airplane-marker",
+        "state": { "not_visible": "mdi:airplane-off", "on_ground": "mdi:airplane-landing", "paused": "mdi:pause-circle-outline" }
+      },
+      "altitude": { "default": "mdi:altimeter" },
+      "speed": { "default": "mdi:speedometer" },
+      "distance": { "default": "mdi:map-marker-distance" }
+    },
+    "switch": { "follow": { "default": "mdi:airplane-marker", "state": { "off": "mdi:airplane-off" } } }
+  }
+}

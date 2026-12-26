@@ -1,0 +1,14 @@
+{
+  "domain": "flightspot",
+  "name": "FlightSpot",
+  "codeowners": ["@fredrikrudin"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "websocket_api"],
+  "documentation": "https://github.com/fredrikrudin/ha-flightspot",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/fredrikrudin/ha-flightspot/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0-beta"
+}
