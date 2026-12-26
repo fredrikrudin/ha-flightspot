@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections import Counter, deque
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import logging
 from math import ceil
 import time
+from types import MappingProxyType
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import CONF_LATITUDE, CONF_LOCATION, CONF_LONGITUDE, CONF_RADIUS
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.event import async_track_point_in_utc_time
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
@@ -25,17 +29,23 @@ from .const import (
     CONF_FIND_BY,
     CONF_GROUND,
     CONF_INTERVAL,
+    CONF_MAX_MINUTES,
     CONF_QUERY,
     CONF_ROUTES,
     CONF_SOURCE,
+    CONF_ZOOM,
     DEFAULT_INTERVAL,
+    DEFAULT_MAX_MINUTES,
+    DEFAULT_ZOOM,
     DOMAIN,
     EVENT_ENTRY,
     EVENT_EXIT,
     FIND_CALLSIGN,
     FIND_ICAO24,
+    FOLLOW_ID,
     FOLLOW_MAP,
     FOLLOW_TIMES,
+    IDLE,
     OPENSKY,
     PAUSED_INTERVAL,
     SEARCH_INTERVAL,
@@ -60,6 +70,11 @@ class FlightSpotData:
     client: Client
     routes: RouteLookup | None
     coordinators: dict[str, FlightSpotCoordinator] = field(default_factory=dict)
+    follow: FollowCoordinator | None = None  # the flight entered on the follow card
+
+    def everything(self) -> list[FlightSpotCoordinator]:
+        """Areas, flights and the flight on the follow card."""
+        return [*self.coordinators.values(), *([self.follow] if self.follow else [])]
 
 
 type FlightSpotConfigEntry = ConfigEntry[FlightSpotData]
@@ -69,7 +84,7 @@ type FlightSpotConfigEntry = ConfigEntry[FlightSpotData]
 class Result:
     """What the entities show."""
 
-    paused: str | None = None  # why it isn't following: switch, times or map_open
+    paused: str | None = None  # why it isn't following: switch, times, map_open or idle
     flights: list[Aircraft] = field(default_factory=list)
     visible: bool = False  # flight only
     last_seen: datetime | None = None  # flight only
@@ -137,7 +152,7 @@ class FlightSpotCoordinator(DataUpdateCoordinator[Result]):
             return
         seconds = self.wanted_interval()
         if quota := self.shared.client.daily_quota:
-            sharing = sum(not c.paused_reason() for c in self.shared.coordinators.values()) or 1
+            sharing = sum(not c.paused_reason() for c in self.shared.everything()) or 1
             seconds = max(seconds, ceil(DAY * 1.05 * self.cost() * sharing / quota))
         self.update_interval = timedelta(seconds=seconds)
 
@@ -290,6 +305,90 @@ class FlightCoordinator(FlightSpotCoordinator):
             return Result(flights=[self._last[2]], last_seen=self._last[1])
         self._trails.clear()
         return Result(last_seen=self._last[1] if self._last else None)
+
+
+class FollowCoordinator(FlightCoordinator):
+    """The flight entered on the follow card, for a limited time. Kept over a restart."""
+
+    def __init__(self, hass: HomeAssistant, entry: FlightSpotConfigEntry) -> None:
+        data = MappingProxyType({CONF_FIND_BY: FIND_CALLSIGN, CONF_QUERY: ""})
+        subentry = ConfigSubentry(
+            data=data, subentry_id=FOLLOW_ID, subentry_type=FOLLOW_ID, title="Followed flight", unique_id=None
+        )
+        super().__init__(hass, entry, subentry)
+        self.max_minutes = int(entry.options.get(CONF_MAX_MINUTES, DEFAULT_MAX_MINUTES))
+        self.zoom = int(entry.options.get(CONF_ZOOM, DEFAULT_ZOOM))
+        self.query: str | None = None
+        self.until: datetime | None = None
+        self._store: Store[dict[str, str]] = Store(hass, 1, f"{DOMAIN}.follow")
+        self._busy = asyncio.Lock()
+        self._round = 0  # counts changes, so a late answer for the flight before is not used
+        self._cancel_timer: CALLBACK_TYPE | None = None
+        entry.async_on_unload(self._stop_timer)
+
+    def paused_reason(self) -> str | None:
+        """The settings for when to follow don't apply: someone just asked for this flight."""
+        return None if self.query and self.until and dt_util.utcnow() < self.until else IDLE
+
+    async def async_restore(self) -> None:
+        """Go on with the flight from before a restart, if there is time left."""
+        saved = await self._store.async_load()
+        until = dt_util.parse_datetime(saved["until"]) if saved else None
+        if saved and until and until > dt_util.utcnow():
+            self._change(saved["query"], saved["find_by"], until)
+        else:
+            self.async_set_updated_data(Result(paused=IDLE))
+
+    async def async_follow(self, query: str, find_by: str, minutes: int | None) -> None:
+        """Follow a flight, never longer than the settings allow."""
+        until = dt_util.utcnow() + timedelta(minutes=min(minutes or self.max_minutes, self.max_minutes))
+        self._change(query, find_by, until)
+        await self._store.async_save({"query": query, "find_by": find_by, "until": until.isoformat()})
+
+    async def async_stop(self) -> None:
+        """Stop following."""
+        self._change(None, FIND_CALLSIGN, None)
+        await self._store.async_remove()
+
+    @callback
+    def _change(self, query: str | None, find_by: str, until: datetime | None) -> None:
+        self._stop_timer()
+        self._round += 1
+        self.query, self.until, self.find_by = query, until, find_by
+        self.values = [] if not query else candidates(query) if find_by == FIND_CALLSIGN else [query]
+        self.reset()
+        self._trails.clear()
+        # Show at once what is being looked for, the answer comes later
+        self.async_set_updated_data(Result(paused=self.paused_reason()))
+        if until:
+            self._cancel_timer = async_track_point_in_utc_time(self.hass, self._time_is_up, until)
+            self.config_entry.async_create_background_task(self.hass, self.async_refresh(), "flightspot follow")
+
+    async def _time_is_up(self, now: datetime) -> None:
+        self._cancel_timer = None
+        await self.async_stop()
+
+    @callback
+    def _stop_timer(self) -> None:
+        if self._cancel_timer:
+            self._cancel_timer()
+            self._cancel_timer = None
+
+    async def async_fetch(self) -> Result:
+        async with self._busy:
+            while not self.paused_reason():
+                current = self._round
+                try:
+                    result = await super().async_fetch()
+                except FlightSpotError:
+                    if current == self._round:
+                        raise
+                else:
+                    if current == self._round:
+                        return result
+                self.reset()
+                self._trails.clear()
+            return Result(paused=IDLE)
 
 
 def use_routes(entry: FlightSpotConfigEntry) -> bool:

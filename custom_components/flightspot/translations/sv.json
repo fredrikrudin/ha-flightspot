@@ -55,13 +55,17 @@
     "step": {
       "init": {
         "title": "Inställningar för FlightSpot",
-        "description": "Gäller alla områden och flyg som inte har ett eget val. Reglaget Följ på var och en stänger av helt.",
+        "description": "**När ska det följas** gäller alla områden och flyg som inte har ett eget val. Reglaget Följ på var och en stänger av helt.",
         "data": {
           "follow_mode": "När ska det följas",
-          "show_routes": "Visa från och till"
+          "show_routes": "Visa från och till",
+          "max_minutes": "Längsta tid för följkortet",
+          "default_zoom": "Standardzoom för följkortet"
         },
         "data_description": {
-          "show_routes": "Slår upp anropssignalen i adsb.lol:s öppna ruttdatabas. Den listar vanliga rutter och kan därför ha fel."
+          "show_routes": "Slår upp anropssignalen i adsb.lol:s öppna ruttdatabas. Den listar vanliga rutter och kan därför ha fel.",
+          "max_minutes": "Så länge följs ett flyg som skrivs in på följkortet.",
+          "default_zoom": "3 visar en världsdel, 9 en region, 13 en tätort."
         }
       },
       "times": {
@@ -205,7 +209,8 @@
           "airborne": "I luften",
           "on_ground": "På marken",
           "not_visible": "Syns inte",
-          "paused": "Pausad"
+          "paused": "Pausad",
+          "idle": "Inget följs"
         }
       },
       "altitude": {
@@ -222,6 +227,42 @@
       "follow": {
         "name": "Följ"
       }
+    }
+  },
+  "device": {
+    "follow": {
+      "name": "Följt flyg"
+    }
+  },
+  "services": {
+    "follow": {
+      "name": "Följ ett flyg",
+      "description": "Följer ett flyg på följkortet, i stället för det som följs nu.",
+      "fields": {
+        "flight": {
+          "name": "Flyg",
+          "description": "Flightnummer, anropssignal, registrering eller ICAO-adress."
+        },
+        "minutes": {
+          "name": "Minuter",
+          "description": "Hur länge. Aldrig längre än maxtiden i inställningarna, som också används om fältet lämnas tomt."
+        }
+      }
+    },
+    "stop_following": {
+      "name": "Sluta följa",
+      "description": "Slutar följa flyget på följkortet."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "FlightSpot är inte igång."
+    },
+    "invalid_flight": {
+      "message": "Det ser inte ut som ett flyg eller en registrering."
+    },
+    "registration_not_supported": {
+      "message": "OpenSky kan inte söka på registrering. Använd anropssignalen eller ICAO-adressen."
     }
   }
 }

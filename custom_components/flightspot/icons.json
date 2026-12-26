@@ -1,4 +1,8 @@
 {
+  "services": {
+    "follow": { "service": "mdi:airplane-marker" },
+    "stop_following": { "service": "mdi:airplane-off" }
+  },
   "entity": {
     "device_tracker": { "position": { "default": "mdi:airplane-marker" } },
     "sensor": {
@@ -6,7 +10,7 @@
       "closest_flight": { "default": "mdi:airplane-marker" },
       "status": {
         "default": "mdi:airplane-marker",
-        "state": { "not_visible": "mdi:airplane-off", "on_ground": "mdi:airplane-landing", "paused": "mdi:pause-circle-outline" }
+        "state": { "not_visible": "mdi:airplane-off", "on_ground": "mdi:airplane-landing", "paused": "mdi:pause-circle-outline", "idle": "mdi:airplane-search" }
       },
       "altitude": { "default": "mdi:altimeter" },
       "speed": { "default": "mdi:speedometer" },

@@ -16,7 +16,7 @@ from homeassistant.const import UnitOfLength, UnitOfSpeed
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import SUBENTRY_AREA
+from .const import IDLE, SUBENTRY_AREA
 from .coordinator import AreaCoordinator, FlightCoordinator, FlightSpotConfigEntry
 from .entity import FlightSpotEntity
 
@@ -32,6 +32,8 @@ async def async_setup_entry(
         else:
             entities = [FlightStatus(coordinator, "status"), *(FlightValue(coordinator, d) for d in VALUES)]
         async_add_entities(entities, config_subentry_id=subentry_id)
+    follow = entry.runtime_data.follow
+    async_add_entities([FlightStatus(follow, "status"), *(FlightValue(follow, d) for d in VALUES)])
 
 
 class AreaCount(FlightSpotEntity[AreaCoordinator], SensorEntity):
@@ -88,7 +90,7 @@ class FlightStatus(FlightSpotEntity[FlightCoordinator], SensorEntity):
     """In the air, on the ground, not visible or paused."""
 
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = ["airborne", "on_ground", "not_visible", "paused"]
+    _attr_options = ["airborne", "on_ground", "not_visible", "paused", "idle"]
 
     @property
     def native_value(self) -> str | None:
@@ -96,7 +98,7 @@ class FlightStatus(FlightSpotEntity[FlightCoordinator], SensorEntity):
         if not data:
             return None
         if data.paused:
-            return "paused"
+            return IDLE if data.paused == IDLE else "paused"
         if not data.visible:
             return "not_visible"
         return "on_ground" if data.flights[0]["on_ground"] else "airborne"

@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_SOURCE, DOMAIN, SOURCES, SUBENTRY_AREA
+from .const import CONF_SOURCE, DOMAIN, FOLLOW_ID, SOURCES, SUBENTRY_AREA
 from .coordinator import FlightSpotCoordinator
 
 
@@ -23,11 +23,14 @@ class FlightSpotEntity[T: FlightSpotCoordinator](CoordinatorEntity[T]):
         self._attr_attribution = f"Data: {self.source.name}, {self.source.url}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, subentry.subentry_id)},
-            name=subentry.title,
             manufacturer="FlightSpot",
             model="Area" if subentry.subentry_type == SUBENTRY_AREA else "Flight",
             entry_type=DeviceEntryType.SERVICE,
         )
+        if subentry.subentry_id == FOLLOW_ID:
+            self._attr_device_info["translation_key"] = FOLLOW_ID
+        else:
+            self._attr_device_info["name"] = subentry.title
 
     def source_attributes(self) -> dict[str, str]:
         """For the credit line on the map."""

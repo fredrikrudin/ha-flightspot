@@ -6,11 +6,12 @@ See the flights passing over an area (10 km around home by default), or follow o
 
 > **Note:** This is an independent hobby project. It is **not** affiliated with, endorsed by or sponsored by adsb.fi, Airplanes.live, adsb.lol, OpenSky Network or any airline. See the [disclaimer](#disclaimer).
 >
-> **Version 1.0.1-beta.** Please open an issue if something looks wrong.
+> **Version 1.1.0-beta.** Please open an issue if something looks wrong.
 
 - 🗺️ **Map card** (`custom:flightspot-card`), bundled. Planes point where they fly, are coloured by altitude, leave a trail and keep moving between updates. Tap one for route, aircraft, altitude and speed.
 - 📍 **Areas**: as many as you like, radius 1–250 km.
 - ✈️ **Flights**: by flight number, callsign, registration or ICAO address.
+- 🔎 **Follow card** (`custom:flightspot-follow-card`): type a flight and follow it on a map, for up to 120 minutes.
 - ⏰ **When to follow**: always, at set days and times, or only while the map is open. Each area and flight can have its own choice and has a **Follow** switch.
 - 🔔 **Events** when a flight enters or leaves an area, for automations.
 - 🌍 English and Swedish.
@@ -97,6 +98,29 @@ type: custom:flightspot-card
 
 Colours run from orange (low) through green and blue to violet (cruise). Grey is on the ground, or the last known position of a flight that isn't visible.
 
+### The follow card
+
+```yaml
+type: custom:flightspot-follow-card
+```
+
+Type a flight number, callsign, registration or ICAO address and select **Follow**. The map keeps the plane in the middle. Drag the map to look around, and use the button under the zoom buttons to go back to the plane. **Stop** ends it.
+
+- It follows one flight at a time. All screens show the same flight, and a new one replaces it.
+- It stops by itself after the maximum time, counted from when you select **Follow**, even if the flight isn't visible yet. It continues after a restart if there is time left.
+- It works whatever is chosen under **When to follow**.
+
+Set in the integration's settings (⚙):
+
+| Setting | Default | |
+|---|---|---|
+| Maximum time for the follow card | 120 min | 10–1440 minutes. |
+| Default zoom for the follow card | 9 | 3 shows a continent, 9 a region, 13 a town. |
+
+The card has the options `title`, `height`, `map_style`, `units` and `show_trails` from the table above.
+
+In automations, use the actions `flightspot.follow` (`flight`, and `minutes` for a shorter time) and `flightspot.stop_following`.
+
 ## 6. Finding a flight
 
 Aircraft send a **callsign**, not the flight number. FlightSpot translates SK1415 to SAS1415 for about 100 airlines. Some flights use a callsign with other characters, such as SAS42E. They aren't found by flight number: enter the callsign, the registration or the ICAO address instead.
@@ -116,9 +140,11 @@ Entity IDs follow the name and Home Assistant's language.
 | Flight | |
 |---|---|
 | `device_tracker.…` | Position. Works on Home Assistant's own map too. |
-| `sensor.…_status` | `airborne`, `on_ground`, `not_visible`, `paused` |
+| `sensor.…_status` | `airborne`, `on_ground`, `not_visible`, `paused`, `idle` (follow card without a flight) |
 | `sensor.…_altitude`, `_speed`, `_distance_from_home` | |
 | `switch.…_follow` | |
+
+The flight on the follow card has the same entities as other flights, without the switch, on the device **Followed flight**.
 
 `flightspot_entry` and `flightspot_exit` have `area`, `callsign`, `registration`, `type`, `type_name`, `altitude`, `speed`, `distance`, `bearing`, `route` and more:
 

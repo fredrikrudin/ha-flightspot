@@ -5,7 +5,7 @@ from datetime import datetime
 import pytest
 
 from custom_components.flightspot.api import parse_opensky, parse_readsb
-from custom_components.flightspot.callsign import candidates
+from custom_components.flightspot.callsign import candidates, guess_kind
 from custom_components.flightspot.geo import bearing, bounding_box, distance_km
 from custom_components.flightspot.routes import pick_leg
 from custom_components.flightspot.schedule import effective, within_times
@@ -89,3 +89,20 @@ def test_route_has_to_fit():
     assert pick_leg([ARN, GOT], 40, -70) is None
     assert pick_leg([GOT, ARN, JFK], 60, -30)["from"]["iata"] == "ARN"
     assert pick_leg([], 1, 1) is None
+
+
+@pytest.mark.parametrize(
+    ("typed", "expected"),
+    [
+        ("sk 1415", ("callsign", "SK1415")),
+        ("SK-1415", ("callsign", "SK1415")),
+        ("ACA123", ("callsign", "ACA123")),  # also a valid address, but a callsign first
+        ("SAS42E", ("callsign", "SAS42E")),
+        ("se-ror", ("registration", "SE-ROR")),
+        ("N123AB", ("registration", "N123AB")),
+        ("4ab5d0", ("icao24", "4ab5d0")),
+        ("471234", ("icao24", "471234")),
+    ],
+)
+def test_one_box(typed, expected):
+    assert guess_kind(typed) == expected

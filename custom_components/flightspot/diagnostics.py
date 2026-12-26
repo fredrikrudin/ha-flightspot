@@ -29,6 +29,6 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: FlightS
                 "last_error": str(c.last_exception) if c.last_exception else None,
                 "flights": len(c.data.flights) if c.data else None,
             }
-            for c in entry.runtime_data.coordinators.values()
+            for c in entry.runtime_data.everything()
         ],
     }

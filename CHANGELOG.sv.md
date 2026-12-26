@@ -4,6 +4,13 @@
 
 Formatet följer [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) och projektet använder [Semantic Versioning](https://semver.org/).
 
+## [1.1.0-beta] – 2026-12-26
+
+### Tillagt
+- Följkort (`custom:flightspot-follow-card`): skriv in ett flyg och följ det på en karta.
+- Inställningar för följkortet: längsta tid (120 minuter som standard) och standardzoom.
+- Åtgärderna `flightspot.follow` och `flightspot.stop_following`, och enheten Följt flyg.
+
 ## [1.0.1-beta] – 2026-12-26
 
 ### Rättat

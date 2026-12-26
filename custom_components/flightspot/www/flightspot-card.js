@@ -14,6 +14,9 @@
  * show_list: true
  * show_trails: true
  * max_rows: 8
+ *
+ * type: custom:flightspot-follow-card
+ * title, height, map_style, units and show_trails as above. Longest time and zoom are set in the integration's settings.
  */
 import * as L from "./leaflet.js";
 
@@ -25,14 +28,16 @@ const MAX_GLIDE = 90; // seconds a plane keeps moving on the map without a new p
 const TEXT = {
   en: {
     none: "No flights right now", not_visible: "Not visible right now", ground: "On the ground", unavailable: "No contact with the source",
-    paused_switch: "Paused: Follow is off", paused_times: "Paused: outside the set times", paused_map_open: "Starting…",
+    paused_switch: "Paused: Follow is off", paused_times: "Paused: outside the set times", paused_map_open: "Starting…", paused_idle: "",
+    follow: "Follow", stop: "Stop", placeholder: "E.g. SK1415", hint: "Enter a flight number, callsign or registration", looking: "Looking for", not_yet: "It isn't visible right now", left: "left", failed: "That didn't work",
     no_entity: "No FlightSpot area or flight found. Add the FlightSpot integration first.", recenter: "Show everything",
     route: "Route", reg: "Registration", type: "Aircraft", alt: "Altitude", speed: "Speed", climb: "Climb", dist: "Distance",
     squawk: "Squawk", emergency: "Emergency", home: "Home", more: "more", last_seen: "Last known position", flights: "flights", flight: "flight",
   },
   sv: {
     none: "Inga flyg just nu", not_visible: "Syns inte just nu", ground: "På marken", unavailable: "Ingen kontakt med källan",
-    paused_switch: "Pausad: Följ är av", paused_times: "Pausad: utanför de valda tiderna", paused_map_open: "Startar…",
+    paused_switch: "Pausad: Följ är av", paused_times: "Pausad: utanför de valda tiderna", paused_map_open: "Startar…", paused_idle: "",
+    follow: "Följ", stop: "Sluta", placeholder: "T.ex. SK1415", hint: "Skriv ett flightnummer, en anropssignal eller en registrering", looking: "Letar efter", not_yet: "Det syns inte just nu", left: "kvar", failed: "Det gick inte",
     no_entity: "Inget område eller flyg från FlightSpot hittades. Lägg till integrationen FlightSpot först.", recenter: "Visa allt",
     route: "Rutt", reg: "Registrering", type: "Flygplan", alt: "Höjd", speed: "Fart", climb: "Stig", dist: "Avstånd",
     squawk: "Transponder", emergency: "Nödläge", home: "Hem", more: "till", last_seen: "Senast kända position", flights: "flyg", flight: "flyg",
@@ -142,7 +147,7 @@ class FlightSpotCard extends HTMLElement {
     const states = this._hass.states;
     const wanted = this._config.entities?.map((e) => (typeof e === "string" ? e : e.entity));
     return (wanted?.length ? wanted.map((id) => states[id]) : Object.values(states))
-      .filter((s) => s && (s.attributes.flightspot || (wanted?.length && s.state === "unavailable")));
+      .filter((s) => s && (wanted?.length || !s.attributes.follow) && (s.attributes.flightspot || (wanted?.length && s.state === "unavailable")));
   }
 
   _build() {
@@ -263,7 +268,7 @@ class FlightSpotCard extends HTMLElement {
         shapes.add(s.entity_id);
         this._circle(s.entity_id, a);
       }
-      if (a.paused) { notes.push(this._t(`paused_${a.paused}`)); continue; }
+      if (a.paused) { if (a.paused !== "idle") notes.push(this._t(`paused_${a.paused}`)); continue; }
       const stamp = `${s.entity_id}${s.last_updated}`;
       for (const f of a.flights || []) {
         const old = this._seen.get(f.icao24);
@@ -467,8 +472,150 @@ class FlightSpotCard extends HTMLElement {
   }
 }
 
+// One flight, typed in on the card. The integration keeps it, so every screen shows the same flight.
+class FlightSpotFollowCard extends FlightSpotCard {
+  static getConfigForm() {
+    const form = super.getConfigForm();
+    form.schema = form.schema.filter((s) => s.name !== "entities");
+    form.schema.find((s) => s.type === "grid").schema = form.schema.find((s) => s.type === "grid").schema
+      .filter((s) => !["max_rows", "show_list"].includes(s.name));
+    return form;
+  }
+
+  setConfig(config) {
+    super.setConfig({ ...config, title: config.title ?? null, entities: undefined, show_list: true, max_rows: 1 });
+  }
+
+  _sources() {
+    return Object.values(this._hass.states).filter((s) => s.attributes.follow && s.attributes.flightspot === "flight").slice(0, 1);
+  }
+
+  _follow() { return this._sources()[0]?.attributes.follow; }
+
+  _build() {
+    super._build();
+    const root = this.shadowRoot;
+    const style = document.createElement("style");
+    style.textContent = `
+      form { display: flex; gap: 8px; padding: 0 16px 12px; }
+      input { flex: 1; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 14px; font: inherit; font-size: 16px; text-transform: uppercase;
+        color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); border-radius: 10px; }
+      input::placeholder { text-transform: none; color: var(--secondary-text-color); }
+      input:focus-visible, form button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+      form button { height: 44px; padding: 0 18px; border: 0; border-radius: 10px; font: inherit; font-weight: 500; cursor: pointer;
+        color: var(--text-primary-color, #fff); background: var(--primary-color); }
+      form button.stop { color: var(--primary-text-color); background: var(--secondary-background-color); border: 1px solid var(--divider-color); }
+      form button:disabled { opacity: .5; cursor: default; }
+      [hidden] { display: none !important; }
+      .error { padding: 0 16px 12px; color: var(--error-color); }`;
+    root.append(style);
+    const form = document.createElement("form");
+    form.innerHTML = `<input type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" maxlength="12">
+      <button type="submit" class="go"></button><button type="button" class="stop" hidden></button>`;
+    const error = document.createElement("div");
+    error.className = "error";
+    error.setAttribute("role", "alert");
+    error.hidden = true;
+    root.querySelector("header").after(form, error);
+    this._input = form.querySelector("input");
+    this._go = form.querySelector(".go");
+    this._stop = form.querySelector(".stop");
+    this._error = error;
+    this._input.addEventListener("input", () => { this._go.disabled = !this._input.value.trim(); });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const flight = this._input.value.trim();
+      if (flight) this._call("follow", { flight }).then((ok) => { if (ok) { this._input.value = ""; this._go.disabled = true; this._input.blur(); } });
+    });
+    this._stop.addEventListener("click", () => this._call("stop_following", {}));
+    this._go.disabled = true;
+    // Moving the map by hand stops it from following, the button starts it again
+    this._map.on("dragstart", () => { this._free = true; });
+    this._recenter.addEventListener("click", () => { this._free = false; });
+  }
+
+  async _call(service, data) {
+    this._error.hidden = true;
+    try {
+      await this._hass.callService("flightspot", service, data, undefined, false);
+      return true;
+    } catch (err) {
+      this._error.textContent = err?.message?.replace(/^Validation error: /, "") || this._t("failed");
+      this._error.hidden = false;
+      return false;
+    }
+  }
+
+  _applyConfig() {
+    super._applyConfig();
+    this._setTitle();
+  }
+
+  _setTitle() {
+    const title = this._config.title ?? (this._hass ? { sv: "Följ flyg" }[(this._hass.locale?.language || this._hass.language || "en").slice(0, 2)] ?? "Follow a flight" : "");
+    this.shadowRoot.querySelector(".title").textContent = title;
+  }
+
+  _update() {
+    const follow = this._follow();
+    const round = follow ? `${follow.query}${follow.until}` : "";
+    if (round !== this._round) {
+      this._round = round;
+      this._free = false;
+      this._fitted = false;
+    }
+    super._update();
+    this._setTitle();
+    this._input.placeholder = this._t("placeholder");
+    this._input.setAttribute("aria-label", this._t("hint"));
+    this._go.textContent = this._t("follow");
+    this._stop.textContent = this._t("stop");
+    this._stop.hidden = !follow?.query;
+    if (follow && this._hass.states && this._sources()[0].state !== "unavailable" && !this._flights?.length) {
+      this._noteEl.textContent = follow.query ? `${this._t("looking")} ${follow.query}. ${this._t("not_yet")}` : this._t("hint");
+      this._noteEl.hidden = false;
+    }
+    this._clock();
+  }
+
+  _clock() {
+    const follow = this._hass && this._follow();
+    const minutes = follow?.until ? Math.ceil((Date.parse(follow.until) - Date.now()) / 60000) : 0;
+    const text = !follow?.query || minutes <= 0 ? ""
+      : `${follow.query} · ${minutes >= 60 ? `${Math.floor(minutes / 60)} h ` : ""}${minutes % 60 || minutes < 60 ? `${minutes % 60} min ` : ""}${this._t("left")}`;
+    const el = this.shadowRoot.querySelector(".count");
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  _glide() {
+    super._glide();
+    this._clock();
+    const plane = this._plane();
+    if (this._fitted && plane && !this._free && !this._selected) this._map.panTo(plane.getLatLng(), { animate: true, duration: 0.9, easeLinearity: 1 });
+  }
+
+  _plane() { return this._markers.values().next().value?.marker; }
+
+  _fit() {
+    if (!this._hass || !this._mapEl.clientHeight || !this._mapEl.clientWidth) return;
+    const zoom = this._follow()?.default_zoom ?? 9;
+    const at = this._plane()?.getLatLng() ?? this._homeMarker?.getLatLng();
+    if (!at) return;
+    this._map.setView(at, zoom, { animate: false });
+    // Without a plane this is only a place to wait: go to the flight when it appears
+    this._fitted = !!this._plane();
+  }
+
+  _keepInView() {}
+}
+
+if (!customElements.get("flightspot-follow-card")) customElements.define("flightspot-follow-card", FlightSpotFollowCard);
 if (!customElements.get("flightspot-card")) customElements.define("flightspot-card", FlightSpotCard);
 window.customCards = window.customCards || [];
+window.customCards.push({
+  type: "flightspot-follow-card", name: "FlightSpot follow", preview: false,
+  description: "Enter a flight and follow it on a map", documentationURL: "https://github.com/fredrikrudin/ha-flightspot",
+});
 window.customCards.push({
   type: "flightspot-card", name: "FlightSpot", preview: false,
   description: "Flights over an area, or one flight, on a map", documentationURL: "https://github.com/fredrikrudin/ha-flightspot",

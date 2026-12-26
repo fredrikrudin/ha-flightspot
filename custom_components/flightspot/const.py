@@ -25,6 +25,16 @@ CONF_DAYS = "days"
 CONF_START = "start"
 CONF_END = "end"
 
+CONF_MAX_MINUTES = "max_minutes"
+CONF_ZOOM = "default_zoom"
+DEFAULT_MAX_MINUTES = 120
+LONGEST_MINUTES = 1440
+DEFAULT_ZOOM = 9
+MIN_ZOOM = 3
+MAX_ZOOM = 16
+FOLLOW_ID = "follow"  # the flight entered on the follow card
+IDLE = "idle"
+
 FOLLOW_DEFAULT = "default"
 FOLLOW_ALWAYS = "always"
 FOLLOW_TIMES = "times"

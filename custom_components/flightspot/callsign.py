@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import re
 
+from .const import FIND_CALLSIGN, FIND_ICAO24, FIND_REGISTRATION
+
 # IATA airline code -> ICAO callsign prefixes
 AIRLINES: dict[str, tuple[str, ...]] = {
     k: tuple(v.split("/"))
@@ -31,6 +33,21 @@ _ICAO = re.compile(r"^([A-Z]{3})(\d{1,4}[A-Z]?)$")
 def clean(value: str) -> str:
     """Upper case, letters and digits only."""
     return re.sub(r"[^A-Z0-9]", "", value.upper())
+
+
+def guess_kind(query: str) -> tuple[str, str]:
+    """What someone typed in one box: (how to find it, tidied text)."""
+    raw = re.sub(r"\s", "", query.upper())
+    code = clean(raw)
+    dash = raw.find("-")
+    is_flight = bool(_ICAO.match(code)) or (bool(match := _IATA.match(code)) and match[1] in AIRLINES)
+    if is_flight and dash in (-1, 2, 3):
+        return FIND_CALLSIGN, code
+    if dash > 0 or re.fullmatch(r"N[1-9]\d{0,4}[A-Z]{0,2}", code):
+        return FIND_REGISTRATION, re.sub(r"[^A-Z0-9-]", "", raw)
+    if re.fullmatch(r"[0-9A-F]{6}", code):
+        return FIND_ICAO24, code.lower()
+    return FIND_CALLSIGN, code
 
 
 def _number_variants(number: str) -> list[str]:

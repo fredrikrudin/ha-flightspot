@@ -50,13 +50,17 @@ from .const import (
     CONF_FOLLOW,
     CONF_GROUND,
     CONF_INTERVAL,
+    CONF_MAX_MINUTES,
     CONF_QUERY,
     CONF_ROUTES,
     CONF_SOURCE,
     CONF_START,
+    CONF_ZOOM,
     DAYS,
     DEFAULT_INTERVAL,
+    DEFAULT_MAX_MINUTES,
     DEFAULT_RADIUS_M,
+    DEFAULT_ZOOM,
     DOMAIN,
     FIND_CALLSIGN,
     FIND_ICAO24,
@@ -66,10 +70,13 @@ from .const import (
     FOLLOW_MODES,
     FOLLOW_TIMES,
     ICON,
+    LONGEST_MINUTES,
     MAX_INTERVAL,
     MAX_RADIUS_M,
+    MAX_ZOOM,
     MIN_INTERVAL,
     MIN_RADIUS_M,
+    MIN_ZOOM,
     OPENSKY,
     SOURCES,
     SUBENTRY_AREA,
@@ -305,6 +312,20 @@ class FlightSpotOptionsFlow(OptionsFlow):
             {
                 vol.Required(CONF_FOLLOW, default=FOLLOW_ALWAYS): _select(FOLLOW_MODES, "follow_mode"),
                 vol.Required(CONF_ROUTES, default=True): BooleanSelector(),
+                vol.Required(CONF_MAX_MINUTES, default=DEFAULT_MAX_MINUTES): vol.All(
+                    NumberSelector(
+                        NumberSelectorConfig(
+                            min=10, max=LONGEST_MINUTES, step=1, unit_of_measurement="min", mode=NumberSelectorMode.BOX
+                        )
+                    ),
+                    vol.Coerce(int),
+                ),
+                vol.Required(CONF_ZOOM, default=DEFAULT_ZOOM): vol.All(
+                    NumberSelector(
+                        NumberSelectorConfig(min=MIN_ZOOM, max=MAX_ZOOM, step=1, mode=NumberSelectorMode.SLIDER)
+                    ),
+                    vol.Coerce(int),
+                ),
             }
         )
         return self.async_show_form(

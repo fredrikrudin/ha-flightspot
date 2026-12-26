@@ -55,13 +55,17 @@
     "step": {
       "init": {
         "title": "FlightSpot settings",
-        "description": "Applies to every area and flight that doesn't have its own choice. The Follow switch on each of them turns it off completely.",
+        "description": "**When to follow** applies to every area and flight that doesn't have its own choice. The Follow switch on each of them turns it off completely.",
         "data": {
           "follow_mode": "When to follow",
-          "show_routes": "Show from and to"
+          "show_routes": "Show from and to",
+          "max_minutes": "Maximum time for the follow card",
+          "default_zoom": "Default zoom for the follow card"
         },
         "data_description": {
-          "show_routes": "Looks up the callsign in adsb.lol's open route database. It lists usual routes, so it can be wrong."
+          "show_routes": "Looks up the callsign in adsb.lol's open route database. It lists usual routes, so it can be wrong.",
+          "max_minutes": "How long a flight entered on the follow card is followed.",
+          "default_zoom": "3 shows a continent, 9 a region, 13 a town."
         }
       },
       "times": {
@@ -205,7 +209,8 @@
           "airborne": "In the air",
           "on_ground": "On the ground",
           "not_visible": "Not visible",
-          "paused": "Paused"
+          "paused": "Paused",
+          "idle": "Nothing followed"
         }
       },
       "altitude": {
@@ -222,6 +227,42 @@
       "follow": {
         "name": "Follow"
       }
+    }
+  },
+  "device": {
+    "follow": {
+      "name": "Followed flight"
+    }
+  },
+  "services": {
+    "follow": {
+      "name": "Follow a flight",
+      "description": "Follows a flight on the follow card, in place of the one followed now.",
+      "fields": {
+        "flight": {
+          "name": "Flight",
+          "description": "Flight number, callsign, registration or ICAO address."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "How long. Never longer than the maximum in the settings, which is also used if left out."
+        }
+      }
+    },
+    "stop_following": {
+      "name": "Stop following",
+      "description": "Stops following the flight on the follow card."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "FlightSpot isn't running."
+    },
+    "invalid_flight": {
+      "message": "That doesn't look like a flight or registration."
+    },
+    "registration_not_supported": {
+      "message": "OpenSky can't search by registration. Use the callsign or the ICAO address."
     }
   }
 }

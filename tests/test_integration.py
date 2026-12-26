@@ -1,5 +1,6 @@
 """The integration inside Home Assistant, with a fake source."""
 
+import asyncio
 from datetime import timedelta
 import re
 from unittest.mock import patch
@@ -7,6 +8,7 @@ from unittest.mock import patch
 from homeassistant import config_entries
 from homeassistant.core import State
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 import pytest
@@ -17,6 +19,7 @@ from pytest_homeassistant_custom_component.common import (
     mock_restore_cache,
 )
 
+from custom_components.flightspot.api import parse_readsb
 from custom_components.flightspot.const import DOMAIN
 
 HOME = {"latitude": 59.65, "longitude": 17.92, "radius": 10000}
@@ -280,3 +283,75 @@ async def test_change_source(hass, ready, aioclient_mock):
     await hass.async_block_till_done(wait_background_tasks=True)
     assert entry.data == {"source": "adsb_lol", "api_key": "secret"}
     assert hass.states.get("sensor.flightspot_flights_in_area").attributes["source"] == "adsb.lol (ODbL)"
+
+
+TRACKER = "device_tracker.followed_flight"
+
+
+async def follow(hass, flight, **data):
+    await hass.services.async_call(DOMAIN, "follow", {"flight": flight, **data}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_follow_card(hass, aioclient_mock, freezer):
+    answer(aioclient_mock, plane(), url=CALL_URL)
+    aioclient_mock.get(HEX_URL, json={"ac": [plane(lat=59.7)]})
+    # The settings for when to follow don't stop a flight someone just asked for
+    entry = await start(hass, options={"follow_mode": "map_open", "default_zoom": 11})
+    assert hass.states.get("sensor.followed_flight_status").state == "idle"
+    assert not source_calls(aioclient_mock)
+    await follow(hass, "sk157")
+    state = hass.states.get(TRACKER)
+    assert state.attributes["flights"][0]["callsign"] == "SAS157"
+    info = state.attributes["follow"]
+    assert (info["query"], info["default_zoom"], info["max_minutes"]) == ("SK157", 11, 120)
+    assert dt_util.parse_datetime(info["until"]) - dt_util.utcnow() == timedelta(minutes=120)
+
+    # Kept when the settings are saved
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get(TRACKER).attributes["follow"]["query"] == "SK157"
+    assert hass.states.get("sensor.followed_flight_status").state == "airborne"
+
+    # Time is up
+    await tick(hass, freezer, 119 * 60)
+    assert hass.states.get("sensor.followed_flight_status").state == "airborne"
+    await tick(hass, freezer, 61)
+    assert hass.states.get("sensor.followed_flight_status").state == "idle"
+    assert hass.states.get(TRACKER).attributes["flights"] == []
+    n = len(source_calls(aioclient_mock))
+    await tick(hass, freezer, 60)
+    assert len(source_calls(aioclient_mock)) == n
+
+
+async def test_follow_limits_and_stop(hass, aioclient_mock):
+    answer(aioclient_mock, plane(), url=CALL_URL)
+    await start(hass, options={"max_minutes": 30})
+    await follow(hass, "SK157", minutes=600)
+    until = dt_util.parse_datetime(hass.states.get(TRACKER).attributes["follow"]["until"])
+    assert until - dt_util.utcnow() <= timedelta(minutes=30)
+    await hass.services.async_call(DOMAIN, "stop_following", {}, blocking=True)
+    assert hass.states.get("sensor.followed_flight_status").state == "idle"
+    with pytest.raises(ServiceValidationError):
+        await follow(hass, "?")
+
+
+async def test_late_answer_for_the_flight_before(hass, aioclient_mock):
+    answer(aioclient_mock, url=CALL_URL)
+    entry = await start(hass)
+    coordinator = entry.runtime_data.follow
+    gate = asyncio.Event()
+
+    async def find(find_by, values):
+        if "SAS1" in values:
+            await gate.wait()
+        return parse_readsb(plane("aaaaaa" if "SAS1" in values else "bbbbbb", values[0]))
+
+    with patch.object(entry.runtime_data.client, "async_find", find):
+        await hass.services.async_call(DOMAIN, "follow", {"flight": "SAS1"}, blocking=True)
+        await asyncio.sleep(0)
+        await hass.services.async_call(DOMAIN, "follow", {"flight": "SAS2"}, blocking=True)
+        gate.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert [f["callsign"] for f in coordinator.data.flights] == ["SAS2"]
+    assert len(coordinator.data.flights[0]["trail"]) == 1

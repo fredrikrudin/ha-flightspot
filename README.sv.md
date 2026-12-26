@@ -6,11 +6,12 @@ Se flygen som passerar över ett område (10 km runt hemmet som standard), eller
 
 > **Obs:** Det här är ett fristående hobbyprojekt. Det är **inte** knutet till, godkänt av eller sponsrat av adsb.fi, Airplanes.live, adsb.lol, OpenSky Network eller något flygbolag. Se [friskrivningen](#friskrivning).
 >
-> **Version 1.0.1-beta.** Skapa gärna ett ärende om något ser fel ut.
+> **Version 1.1.0-beta.** Skapa gärna ett ärende om något ser fel ut.
 
 - 🗺️ **Kartkort** (`custom:flightspot-card`) som följer med. Planen pekar dit de flyger, färgas efter höjd, lämnar ett spår och rör sig även mellan uppdateringarna. Tryck på ett för rutt, flygplanstyp, höjd och fart.
 - 📍 **Områden**: så många du vill, radie 1–250 km.
 - ✈️ **Flyg**: på flightnummer, anropssignal, registrering eller ICAO-adress.
+- 🔎 **Följkort** (`custom:flightspot-follow-card`): skriv in ett flyg och följ det på en karta, i högst 120 minuter.
 - ⏰ **När det ska följas**: alltid, på bestämda dagar och tider, eller bara när kartan är öppen. Varje område och flyg kan ha ett eget val och har reglaget **Följ**.
 - 🔔 **Händelser** när ett flyg kommer in i eller lämnar ett område, för automationer.
 - 🌍 Svenska och engelska.
@@ -97,6 +98,29 @@ type: custom:flightspot-card
 
 Färgerna går från orange (lågt) via grönt och blått till violett (marschhöjd). Grått är på marken, eller senast kända position för ett flyg som inte syns.
 
+### Följkortet
+
+```yaml
+type: custom:flightspot-follow-card
+```
+
+Skriv ett flightnummer, en anropssignal, en registrering eller en ICAO-adress och välj **Följ**. Kartan håller planet i mitten. Dra i kartan för att se dig omkring, och gå tillbaka till planet med knappen under zoomknapparna. **Sluta** avslutar.
+
+- Det följer ett flyg i taget. Alla skärmar visar samma flyg, och ett nytt ersätter det.
+- Det slutar av sig självt efter den längsta tiden, räknat från att du väljer **Följ**, även om flyget inte syns än. Det fortsätter efter en omstart om det finns tid kvar.
+- Det fungerar oavsett vad som är valt under **När ska det följas**.
+
+Ställs in i integrationens inställningar (⚙):
+
+| Inställning | Standard | |
+|---|---|---|
+| Längsta tid för följkortet | 120 min | 10–1440 minuter. |
+| Standardzoom för följkortet | 9 | 3 visar en världsdel, 9 en region, 13 en tätort. |
+
+Kortet har valen `title`, `height`, `map_style`, `units` och `show_trails` från tabellen ovan.
+
+I automationer använder du åtgärderna `flightspot.follow` (`flight`, och `minutes` för en kortare tid) och `flightspot.stop_following`.
+
 ## 6. Hitta ett flyg
 
 Flygplan sänder en **anropssignal**, inte flightnumret. FlightSpot översätter SK1415 till SAS1415 för ett hundratal flygbolag. Vissa flyg har en anropssignal med andra tecken, som SAS42E. De hittas inte på flightnumret: ange anropssignalen, registreringen eller ICAO-adressen i stället.
@@ -116,9 +140,11 @@ Entiteternas ID följer namnet och språket i Home Assistant.
 | Flyg | |
 |---|---|
 | `device_tracker.…` | Position. Fungerar även på Home Assistants egen karta. |
-| Status | `airborne`, `on_ground`, `not_visible`, `paused` |
+| Status | `airborne`, `on_ground`, `not_visible`, `paused`, `idle` (följkortet utan flyg) |
 | Höjd, Fart, Avstånd från hemmet | |
 | Följ | Reglage. |
+
+Flyget på följkortet har samma entiteter som andra flyg, men inget reglage, på enheten **Följt flyg**.
 
 `flightspot_entry` och `flightspot_exit` har `area`, `callsign`, `registration`, `type`, `type_name`, `altitude`, `speed`, `distance`, `bearing`, `route` med mera:
 

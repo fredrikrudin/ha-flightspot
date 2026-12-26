@@ -4,6 +4,13 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0-beta] – 2026-12-26
+
+### Added
+- Follow card (`custom:flightspot-follow-card`): type a flight and follow it on a map.
+- Settings for the follow card: maximum time (120 minutes by default) and default zoom.
+- Actions `flightspot.follow` and `flightspot.stop_following`, and the device Followed flight.
+
 ## [1.0.1-beta] – 2026-12-26
 
 ### Fixed

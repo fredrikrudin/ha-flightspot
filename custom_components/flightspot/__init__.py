@@ -26,9 +26,11 @@ from .coordinator import (
     FlightCoordinator,
     FlightSpotConfigEntry,
     FlightSpotData,
+    FollowCoordinator,
     use_routes,
 )
 from .routes import RouteLookup
+from .services import async_register_services
 
 PLATFORMS = [Platform.DEVICE_TRACKER, Platform.SENSOR, Platform.SWITCH]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -43,6 +45,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await hass.http.async_register_static_paths([StaticPathConfig(base, str(Path(__file__).parent / "www"), True)])
     add_extra_js_url(hass, f"{base}/flightspot-card.js")
     websocket_api.async_register_command(hass, ws_viewing)
+    async_register_services(hass)
     return True
 
 
@@ -89,8 +92,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: FlightSpotConfigEntry) -
     for subentry_id, subentry in entry.subentries.items():
         kind = AreaCoordinator if subentry.subentry_type == SUBENTRY_AREA else FlightCoordinator
         data.coordinators[subentry_id] = kind(hass, entry, subentry)
+    data.follow = FollowCoordinator(hass, entry)
     # The first update runs when the switch has restored its position, see switch.py
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    await data.follow.async_restore()
     entry.async_on_unload(entry.add_update_listener(_async_reload))
     return True
 
