@@ -6,7 +6,7 @@ Se flygen som passerar över ett område (10 km runt hemmet som standard), eller
 
 > **Obs:** Det här är ett fristående hobbyprojekt. Det är **inte** knutet till, godkänt av eller sponsrat av adsb.fi, Airplanes.live, adsb.lol, OpenSky Network eller något flygbolag. Se [friskrivningen](#friskrivning).
 >
-> **Version 1.1.0-beta.** Skapa gärna ett ärende om något ser fel ut.
+> Skapa gärna ett ärende om något ser fel ut.
 
 - 🗺️ **Kartkort** (`custom:flightspot-card`) som följer med. Planen pekar dit de flyger, färgas efter höjd, lämnar ett spår och rör sig även mellan uppdateringarna. Tryck på ett för rutt, flygplanstyp, höjd och fart.
 - 📍 **Områden**: så många du vill, radie 1–250 km.

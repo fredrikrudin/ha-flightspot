@@ -4,6 +4,10 @@
 
 Formatet följer [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) och projektet använder [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] – 2026-12-26
+
+Första stabila versionen, inte längre beta. Samma funktioner som 1.1.0-beta.
+
 ## [1.1.0-beta] – 2026-12-26
 
 ### Tillagt
