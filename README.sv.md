@@ -1,8 +1,12 @@
-# FlightSpot för Home Assistant
+# ha-flightspot – FlightSpot för Home Assistant
 
 🇬🇧 [English](README.md) · 🇸🇪 **Svenska**
 
 Se flygen som passerar över ett område (10 km runt hemmet som standard), eller följ ett visst flyg, på en karta i Home Assistant.
+
+> **Obs:** Det här är ett fristående hobbyprojekt. Det är **inte** knutet till, godkänt av eller sponsrat av adsb.fi, Airplanes.live, adsb.lol, OpenSky Network eller något flygbolag. Se [friskrivningen](#friskrivning).
+>
+> **Version 1.0.0-beta.** Hittills testad med simulerade flyg. Skapa gärna ett ärende om något ser fel ut.
 
 - 🗺️ **Kartkort** (`custom:flightspot-card`) som följer med. Planen pekar dit de flyger, färgas efter höjd, lämnar ett spår och rör sig även mellan uppdateringarna. Tryck på ett för rutt, flygplanstyp, höjd och fart.
 - 📍 **Områden**: så många du vill, radie 1–250 km.
@@ -11,20 +15,39 @@ Se flygen som passerar över ett område (10 km runt hemmet som standard), eller
 - 🔔 **Händelser** när ett flyg kommer in i eller lämnar ett område, för automationer.
 - 🌍 Svenska och engelska.
 
-> [!NOTE]
-> Ett hobbyprojekt, bara för intresset. Uppgifterna kommer från frivilligas mottagare och kan vara sena, felaktiga eller saknas. Använd dem aldrig för navigering eller säkerhet.
+---
 
-## 1. Installera
+## 1. Installera integrationen
 
-Kräver Home Assistant 2026.3 eller senare.
+### Alternativ A – Marketplace (Home Assistant 2026.11 och senare, rekommenderas)
 
-- **Marketplace** (2026.11 och senare): **Inställningar → Marketplace → Lägg till från länk**, ange `fredrikrudin/ha-flightspot`, typ **Integration**.
-- **HACS**: ⋮ → **Custom repositories**, lägg till `https://github.com/fredrikrudin/ha-flightspot`, typ **Integration**.
-- **Manuellt**: kopiera `custom_components/flightspot` till `<config>/custom_components/`.
+1. Gå till **Inställningar → Marketplace**.
+2. Välj **Lägg till från länk** uppe till höger.
+3. Ange `fredrikrudin/ha-flightspot` och välj **Lägg till**. Om du får frågan om typ, välj **Integration**.
+4. Installera **FlightSpot** och starta om Home Assistant.
 
-Starta om Home Assistant. Gå sedan till **Inställningar → Enheter och tjänster → Lägg till integration → FlightSpot**. Välj källa och ditt första område. Fler lägger du till med **Lägg till område** och **Lägg till flyg** på integrationens sida.
+### Alternativ A2 – HACS (Home Assistant 2026.3 till 2026.10)
 
-## 2. Källor
+1. Öppna **HACS** → menyn (⋮) → **Custom repositories**.
+2. Lägg till `https://github.com/fredrikrudin/ha-flightspot` med typen **Integration**.
+3. Sök efter **FlightSpot**, klicka på **Download** och starta om Home Assistant.
+
+### Alternativ B – manuellt
+
+1. Ladda ner repot.
+2. Kopiera `custom_components/flightspot` till `<config>/custom_components/`.
+3. Starta om Home Assistant.
+
+## 2. Installationsguide
+
+**Inställningar → Enheter och tjänster → Lägg till integration → "FlightSpot"**
+
+1. **Källa** – varifrån positionerna hämtas. adsb.fi rekommenderas och kräver inget konto.
+2. **Första området** – dra markören på kartan och ställ in radien. Den börjar på 10 km runt hemmet.
+
+Fler lägger du sedan till med **Lägg till område** och **Lägg till flyg** på integrationens sida. Uppdateringsintervallet är 15 sekunder som standard och minst 10.
+
+## 3. Källor
 
 | Källa | Konto | Gräns | Villkor |
 |---|---|---|---|
@@ -40,7 +63,7 @@ För adsb.lol och OpenSky förlänger FlightSpot själv intervallet, så att all
 
 Byt källa med **⋮ → Konfigurera om** på integrationen.
 
-## 3. Inställningar: när det ska följas
+## 4. Inställningar: när det ska följas
 
 **Inställningar → Enheter och tjänster → FlightSpot → ⚙**
 
@@ -54,7 +77,7 @@ Det gäller allt som står på **Som i inställningarna**. Ett område eller fly
 
 Reglaget **Följ** stänger av ett område eller flyg helt, oavsett inställningarna. Under pausen skickar FlightSpot inga anrop för det. Använd reglaget i en automation, till exempel för att bara följa när någon är hemma.
 
-## 4. Kortet
+## 5. Kortet
 
 Det laddas automatiskt. Välj **FlightSpot** bland korten, eller:
 
@@ -74,13 +97,13 @@ type: custom:flightspot-card
 
 Färgerna går från orange (lågt) via grönt och blått till violett (marschhöjd). Grått är på marken, eller senast kända position för ett flyg som inte syns.
 
-## 5. Hitta ett flyg
+## 6. Hitta ett flyg
 
 Flygplan sänder en **anropssignal**, inte flightnumret. FlightSpot översätter SK1415 till SAS1415 för ett hundratal flygbolag. Vissa flyg har en anropssignal med andra tecken, som SAS42E. De hittas inte på flightnumret: ange anropssignalen, registreringen eller ICAO-adressen i stället.
 
 Ett flyg syns när det är i luften inom räckhåll för en mottagare. Täckningen är gles över haven och på låg höjd långt från städer. Ett flyg som försvinner ligger kvar i grått på kartan i 30 minuter.
 
-## 6. Entiteter och händelser
+## 7. Entiteter och händelser
 
 Entiteternas ID följer namnet och språket i Home Assistant.
 
@@ -124,14 +147,34 @@ recorder:
       - sensor.*_narmaste_flyg
 ```
 
-## 7. Integritet
+## 8. Integritet
 
 - Källan får mitten av varje område avrundad till ungefär 1 km, aldrig din exakta position. Den får också flygen du söker efter.
 - Med **Visa från och till** slås anropssignaler upp hos adsb.lol. Rutterna är de vanliga och kan därför vara fel. Rutter som inte stämmer med planets position visas inte.
 - Kortet hämtar kartbilder från OpenStreetMap, som därför ser vilken del av kartan du tittar på.
 
-## Källor och licens
+## Felsökning
 
-Positioner: [adsb.fi](https://adsb.fi), [Airplanes.live](https://airplanes.live), [adsb.lol](https://adsb.lol), [The OpenSky Network](https://opensky-network.org). Karta: © [OpenStreetMaps](https://www.openstreetmap.org/copyright) bidragsgivare, ritad med [Leaflet](https://leafletjs.com). Ikon: `mdi:airplane-marker` från [Material Design Icons](https://pictogrammers.com/library/mdi/).
+- **Flyget hittas inte** – det kan ha en annan anropssignal än flightnumret, se [Hitta ett flyg](#6-hitta-ett-flyg). Statussensorns attribut `searching_for` visar vad FlightSpot letar efter.
+- **"Ingen kontakt med källan"** – källan ligger nere eller dess gräns är nådd. FlightSpot försöker igen av sig självt. En annan källa väljer du under **⋮ → Konfigurera om**.
+- **"Pausad" på kartan** – reglaget **Följ** är av, eller så är det utanför de valda tiderna.
+- **Något annat** – ladda ner diagnostik (**⋮ → Ladda ner diagnostik** på integrationen) och bifoga den i ett ärende. Nycklar och områdenas positioner är borttagna.
 
-Licens: [CC BY-NC 4.0](LICENSE). FlightSpot är inte knutet till eller godkänt av någon av dem.
+## Friskrivning
+
+FlightSpot är ett fristående, icke-kommersiellt hobbyprojekt.
+
+- Det är **inte utvecklat, godkänt, sponsrat eller supportat** av adsb.fi, Airplanes.live, adsb.lol, OpenSky Network, OpenStreetMap eller något flygbolag. Namnen används bara för att beskriva varifrån uppgifterna kommer och vilka flyg de gäller.
+- Uppgifterna kommer i befintligt skick från frivilligas mottagare. De kan vara sena, felaktiga eller saknas. **Använd dem aldrig för navigering eller säkerhet.**
+- Du använder den källa du väljer enligt dess egna villkor och ansvarar för din användning.
+- Programvaran tillhandahålls utan garanti.
+
+## Ändringslogg
+
+Alla ändringar per version finns i [CHANGELOG.sv.md](CHANGELOG.sv.md) (engelska: [CHANGELOG.md](CHANGELOG.md)).
+
+## Licens
+
+[CC BY-NC 4.0](LICENSE) – fritt att använda, dela och anpassa för icke-kommersiella ändamål med angivande av upphov.
+
+Positioner från [adsb.fi](https://adsb.fi), [Airplanes.live](https://airplanes.live), [adsb.lol](https://adsb.lol) eller [The OpenSky Network](https://opensky-network.org), rutter från adsb.lol (ODbL). Kartdata © [OpenStreetMaps](https://www.openstreetmap.org/copyright) bidragsgivare. Innehåller [Leaflet](https://leafletjs.com) 1.9.4 (BSD 2-Clause, se `www/LEAFLET_LICENSE`). Ikonen `mdi:airplane-marker` kommer från [Material Design Icons](https://pictogrammers.com/library/mdi/).
