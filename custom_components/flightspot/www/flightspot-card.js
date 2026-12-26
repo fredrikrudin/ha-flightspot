@@ -333,9 +333,10 @@ class FlightSpotCard extends HTMLElement {
   _drawFlights(flights) {
     for (const [id, m] of this._markers) {
       if (flights.has(id)) continue;
+      // Forget it first: removing a tapped plane closes its popup, and that would draw its icon again
+      this._markers.delete(id);
       m.trail?.remove();
       m.marker.remove();
-      this._markers.delete(id);
     }
     for (const [id, f] of flights) {
       let m = this._markers.get(id);

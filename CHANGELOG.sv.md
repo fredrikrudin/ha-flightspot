@@ -4,6 +4,11 @@
 
 Formatet följer [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) och projektet använder [Semantic Versioning](https://semver.org/).
 
+## [1.0.1-beta] – 2026-12-26
+
+### Rättat
+- Ett flyg som man tryckt på låg kvar på kartan när det hade lämnat området.
+
 ## [1.0.0-beta] – 2026-12-26
 
 Första versionen.

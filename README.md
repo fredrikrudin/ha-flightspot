@@ -6,7 +6,7 @@ See the flights passing over an area (10 km around home by default), or follow o
 
 > **Note:** This is an independent hobby project. It is **not** affiliated with, endorsed by or sponsored by adsb.fi, Airplanes.live, adsb.lol, OpenSky Network or any airline. See the [disclaimer](#disclaimer).
 >
-> **Version 1.0.0-beta.** So far tested with simulated flights. Please open an issue if something looks wrong.
+> **Version 1.0.1-beta.** Please open an issue if something looks wrong.
 
 - 🗺️ **Map card** (`custom:flightspot-card`), bundled. Planes point where they fly, are coloured by altitude, leave a trail and keep moving between updates. Tap one for route, aircraft, altitude and speed.
 - 📍 **Areas**: as many as you like, radius 1–250 km.

@@ -4,6 +4,11 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.0.1-beta] – 2026-12-26
+
+### Fixed
+- A flight that was tapped on the map stayed there after it had left the area.
+
 ## [1.0.0-beta] – 2026-12-26
 
 First version.
